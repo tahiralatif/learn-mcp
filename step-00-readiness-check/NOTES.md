@@ -13,7 +13,7 @@
 
 | # | Check | Passed? | What I read |
 |---|-------|---------|-------------|
-| 1 | Git and GitHub | Pending | Used GitHub Desktop to fork and clone my GitHub repository. Reviewed the Git workflow requirements. Commit, tag, and push verification pending. |
+| 1 | Git and GitHub | Passed | Passed. Forked and cloned with GitHub Desktop, then committed, tagged step-00-done and pushed from GitHub Desktop. |
 | 2 | The terminal | Passed | Verified Node.js, npm, Git, and Wrangler versions using PowerShell. Tested environment variables in the same and a new terminal session and understood session-level scope. |
 | 3 | Reading TypeScript | Passed | Zod schema validation in TypeScript, z.object(), z.string(), z.number(), safeParse() and input validation |
 | 4 | HTTP, JSON and APIs | Passed | HTTP status codes, request headers, JSON responses and GitHub REST API |
