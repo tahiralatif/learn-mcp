@@ -21,4 +21,8 @@
 | 6 | Keeping secrets safe | Passed | Environment variables, .gitignore, .dev.vars, Cloudflare Wrangler secrets and secret rotation |
 | 7 | Working with Claude in a Claude project | Passed | Claude browser Project and configured skills. Verified repository access, tool permissions, plan-before-action workflow, approval boundaries, remote MCP deployment model, and no-commit/no-push instructions. OpenCode is used separately as the CLI coding agent. |
 
-Update each row as you complete the checks: set `Passed?` to "Passed" or the lesson you read, and fill in `What I read` with the book sections you studied for any check that needs a second try. Then commit, tag `step-00-done` and push in GitHub Desktop.
+## Completion Status
+
+All seven readiness checks have been completed successfully. Tool versions were verified, practical tests were performed, and the results are documented above.
+
+GitHub commit, tag, and push are being completed through GitHub Desktop.
