@@ -58,10 +58,9 @@ const handler = createMcpHandler(
             content: [
               {
                 type: "text",
-                text: `Unknown timezone: "${timezone}". Use an IANA name like "UTC" or "America/New_York".`,
+                text: `Unknown timezone: "${timezone}". Use an IANA name such as Asia/Karachi or UTC.`,
               },
             ],
-            structuredContent: { error: `unknown_timezone: ${timezone}` },
             isError: true,
           };
         }

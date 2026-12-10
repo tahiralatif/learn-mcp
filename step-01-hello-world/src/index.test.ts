@@ -128,11 +128,12 @@ describe("get_time tool", () => {
       name: "get_time",
       arguments: { timezone: "Not/A_Timezone" },
     })) as {
-      result: { isError: true; content: Array<{ text: string }> };
+      result: { isError: true; content: Array<{ text: string }>; structuredContent?: unknown };
     };
 
     expect(result.result.isError).toBe(true);
     expect(result.result.content[0].text).toContain("Unknown timezone");
+    expect(result.result.structuredContent).toBeUndefined();
   });
 });
 
