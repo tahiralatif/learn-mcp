@@ -42,7 +42,7 @@ const handler = createMcpHandler(
             .describe("IANA timezone name, e.g. 'America/New_York' or 'UTC'."),
         }),
         outputSchema: z.object({
-          time: z.string().describe("Current ISO 8601 timestamp."),
+          time: z.string().describe("Current timestamp."),
           timezone: z.string().describe("The timezone used."),
         }),
         annotations: { readOnlyHint: true },

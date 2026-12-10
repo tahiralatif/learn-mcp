@@ -152,7 +152,7 @@ describe("tools/list", () => {
 
 describe("concurrency (statelessness)", () => {
   it("handles 20 concurrent greet calls with different names", async () => {
-    const names = Array.from({ length: 20 }, (_, i) => `User${i + 1}`);
+    const names = Array.from({ length: 20 }, (_, i) => `User-${String(i + 1).padStart(2, "0")}`);
 
     const responses = await Promise.all(
       names.map((name) =>
@@ -166,8 +166,8 @@ describe("concurrency (statelessness)", () => {
     responses.forEach((result, i) => {
       const r = result as { result: { content: Array<{ text: string }> } };
       const text = r.result.content[0].text;
-      expect(text).toContain(`Hello, User${i + 1}!`);
-      expect(text).not.toContain(`Hello, User${i + 2}!`);
+      expect(text).toContain(`Hello, User-${String(i + 1).padStart(2, "0")}!`);
+      expect(text).not.toContain(`Hello, User-${String(i + 2).padStart(2, "0")}!`);
     });
   });
 });
