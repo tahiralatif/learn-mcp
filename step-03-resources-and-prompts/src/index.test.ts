@@ -367,20 +367,20 @@ describe("resources/read", () => {
     expect(text).toBe("read me please");
   });
 
-  it("returns an error for a missing note://{id} URI", async () => {
+  it("returns a JSON-RPC error for a missing note://{id} URI", async () => {
     const result = (await mcpJson("resources/read", {
       uri: "note://does-not-exist",
     })) as {
-      result: { contents: Array<{ text: string }> };
+      error: { code: number; message: string };
     };
 
-    const text = result.result.contents[0].text;
-    expect(text).toContain("Note not found");
+    expect(result.error).toBeDefined();
+    expect(result.error.message).toContain("Note not found");
   });
 });
 
 describe("prompts/summarize_notes", () => {
-  it("returns messages without tag", async () => {
+  it("returns messages without keyword", async () => {
     const result = (await mcpJson("prompts/get", {
       name: "summarize_notes",
       arguments: {},
@@ -394,10 +394,10 @@ describe("prompts/summarize_notes", () => {
     expect(text).toContain("summarize");
   });
 
-  it("returns messages with tag", async () => {
+  it("returns messages with keyword", async () => {
     const result = (await mcpJson("prompts/get", {
       name: "summarize_notes",
-      arguments: { tag: "pricing" },
+      arguments: { keyword: "pricing" },
     })) as {
       result: { messages: Array<{ role: string; content: { type: string; text: string } }> };
     };

@@ -1,5 +1,5 @@
 import { createMcpHandler } from "agents/mcp/server";
-import { McpServer, ResourceTemplate, ServerNotifier } from "@modelcontextprotocol/server";
+import { McpServer, ResourceNotFoundError, ResourceTemplate } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { env } from "cloudflare:workers";
 
@@ -19,8 +19,6 @@ const NOTE_KEY_PREFIX = "note:";
 const LIST_PAGE_CAP = 1000;
 
 const notes: KVNamespace = env.NOTES;
-
-let notifier: ServerNotifier;
 
 const handler = createMcpHandler(
   async () => {
@@ -204,7 +202,7 @@ const handler = createMcpHandler(
           JSON.stringify({ title, body, createdAt }),
           { metadata: { title, createdAt, preview } }
         );
-        notifier.resourcesChanged();
+        handler.notify.resourcesChanged();
         return {
           content: [
             {
@@ -248,7 +246,7 @@ const handler = createMcpHandler(
           };
         }
         await notes.delete(`${NOTE_KEY_PREFIX}${id}`);
-        notifier.resourcesChanged();
+        handler.notify.resourcesChanged();
         return {
           content: [
             {
@@ -263,7 +261,7 @@ const handler = createMcpHandler(
 
     // Resource template: note://{id}
     server.registerResource(
-      "list_notes",
+      "notes",
       new ResourceTemplate("note://{id}", {
         list: async () => {
           const result = await notes.list({ prefix: NOTE_KEY_PREFIX, limit: 1000 });
@@ -281,7 +279,7 @@ const handler = createMcpHandler(
               };
               return {
                 uri: `note://${id}`,
-                name: m.title,
+                name: m.title || id,
                 mimeType: "text/plain",
               };
             })
@@ -296,15 +294,11 @@ const handler = createMcpHandler(
       async (uri, variables) => {
         const id = (variables as { id?: string }).id;
         if (!id) {
-          return {
-            contents: [{ uri: uri.href, mimeType: "text/plain", text: `Note not found: missing id` }],
-          };
+          throw new ResourceNotFoundError(`Note not found: missing id`);
         }
         const raw = await notes.get(`${NOTE_KEY_PREFIX}${id}`, "json");
         if (!raw) {
-          return {
-            contents: [{ uri: uri.href, mimeType: "text/plain", text: `Note not found: ${id}` }],
-          };
+          throw new ResourceNotFoundError(`Note not found: ${id}`);
         }
         const note = raw as Note;
         return {
@@ -320,17 +314,17 @@ const handler = createMcpHandler(
         title: "Summarize Notes",
         description: "Create a summary of your Stockroom Notes",
         argsSchema: z.object({
-          tag: z.string().optional().describe("Optional tag to filter notes"),
+          keyword: z.string().optional().describe("Optional word to look for in note titles and bodies"),
         }),
       },
-      async ({ tag }) => {
+      async ({ keyword }) => {
         const messages = [
           {
             role: "user" as const,
             content: {
               type: "text" as const,
-              text: tag
-                ? `Please summarize the notes with tag "${tag}" from Stockroom Notes. Use the notes tools and resources to find and read the relevant notes.`
+              text: keyword
+                ? `Please summarize the notes containing "${keyword}" from Stockroom Notes. Use the notes tools and resources to find and read the relevant notes.`
                 : `Please summarize all notes from Stockroom Notes. Use the notes tools and resources to find and read the notes.`,
             },
           },
@@ -348,9 +342,6 @@ const handler = createMcpHandler(
     },
   }
 );
-
-// Capture notifier after createMcpHandler returns
-notifier = handler.notify;
 
 export default {
   async fetch(
