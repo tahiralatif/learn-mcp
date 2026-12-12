@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { env } from "cloudflare:workers";
+import { reset } from "cloudflare:test";
+import { createExecutionContext } from "cloudflare:test";
 import handler from "../src/index";
 
 const headers = {
@@ -6,62 +9,6 @@ const headers = {
   host: "localhost",
   accept: "application/json, text/event-stream",
 };
-
-// Minimal in-memory KV mock for tests — implements the KVNamespace methods
-// used by the notes tools (get, put, delete, list).
-class MockKVNamespace {
-  private store = new Map<string, string>();
-
-  async get(key: string, type?: "json" | "text" | "arrayBuffer" | "stream"): Promise<any> {
-    const val = this.store.get(key);
-    if (val === undefined) return null;
-    if (type === "json") return JSON.parse(val);
-    return val;
-  }
-
-  async put(key: string, value: string | ArrayBuffer | ArrayBufferView | ReadableStream): Promise<void> {
-    if (typeof value === "string") {
-      this.store.set(key, value);
-    } else {
-      this.store.set(key, String(value));
-    }
-  }
-
-  async delete(key: string): Promise<void> {
-    this.store.delete(key);
-  }
-
-  async clear(): Promise<void> {
-    this.store.clear();
-  }
-
-  async list(options?: { limit?: number; prefix?: string | null; cursor?: string | null }): Promise<{
-    keys: Array<{ name: string; expiration?: number; metadata?: unknown }>;
-    list_complete: boolean;
-    cursor: string | null;
-    cacheStatus: string | null;
-  }> {
-    const prefix = options?.prefix ?? "";
-    const keys = Array.from(this.store.keys())
-      .filter((k) => k.startsWith(prefix))
-      .slice(0, options?.limit)
-      .map((k) => ({ name: k }));
-    return {
-      keys,
-      list_complete: true,
-      cursor: null,
-      cacheStatus: "none",
-    };
-  }
-}
-
-const mockKV = new MockKVNamespace();
-const testEnv = { NOTES: mockKV };
-const testCtx = {};
-
-beforeEach(() => {
-  mockKV.clear();
-});
 
 async function mcpRequest(
   method: string,
@@ -80,8 +27,8 @@ async function mcpRequest(
     body,
   });
   return (handler as {
-    fetch: (r: Request, e: unknown, c: unknown) => Promise<Response>;
-  }).fetch(req, testEnv, testCtx);
+    fetch: (r: Request, e: unknown, c: ExecutionContext) => Promise<Response>;
+  }).fetch(req, env, createExecutionContext());
 }
 
 async function mcpJson(
@@ -99,6 +46,10 @@ async function mcpJson(
 function uniqueTitle(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
+
+beforeEach(async () => {
+  await reset();
+});
 
 describe("list_notes tool", () => {
   it("returns an empty list when no notes exist", async () => {
@@ -135,6 +86,45 @@ describe("list_notes tool", () => {
     };
 
     expect(result.result.structuredContent.notes.length).toBeLessThanOrEqual(1);
+  });
+
+  it("returns newest notes first when more notes exist than the limit", async () => {
+    const ids: string[] = [];
+    for (let i = 1; i <= 15; i++) {
+      const created = (await mcpJson("tools/call", {
+        name: "create_note",
+        arguments: {
+          title: `Note-${i}`,
+          body: `Body ${i}`,
+        },
+      })) as { result: { structuredContent: { id: string } } };
+      ids.push(created.result.structuredContent.id);
+      // Small delay so createdAt differs by milliseconds
+      await new Promise((r) => setTimeout(r, 5));
+    }
+
+    const result = (await mcpJson("tools/call", {
+      name: "list_notes",
+      arguments: { limit: 5 },
+    })) as {
+      result: {
+        structuredContent: {
+          notes: Array<{ id: string; title: string; createdAt: string }>;
+        };
+      };
+    };
+
+    const notes = result.result.structuredContent.notes;
+    expect(notes.length).toBe(5);
+
+    // Newest note should be Note-15 (created last)
+    expect(notes[0].title).toBe("Note-15");
+    expect(notes[4].title).toBe("Note-11");
+
+    // IDs should match the titles in descending order
+    for (let i = 0; i < notes.length; i++) {
+      expect(notes[i].title).toBe(`Note-${15 - i}`);
+    }
   });
 });
 

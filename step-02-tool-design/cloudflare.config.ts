@@ -11,7 +11,7 @@ export default defineConfig({
 		compatibilityDate: "2026-12-11",
 		entrypoint: "src/index.ts",
 		env: {
-			NOTES: bindings.kv(),
+			NOTES: bindings.kv({ id: "b6681282386c42c0959c2e9376bf5212" }),
 		},
 	},
 });

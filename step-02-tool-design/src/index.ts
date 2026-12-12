@@ -1,6 +1,7 @@
 import { createMcpHandler } from "agents/mcp/server";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { env } from "cloudflare:workers";
 
 type Note = {
   title: string;
@@ -8,20 +9,19 @@ type Note = {
   createdAt: string;
 };
 
-const NOTE_KEY_PREFIX = "note:";
+type NoteMetadata = {
+  title: string;
+  createdAt: string;
+  preview: string;
+};
 
-// Module-level KV reference, set by fetch() before each request.
-// Cloudflare bindings are identical for every request in a deployment,
-// so a shared module variable is safe. Never keep note data here — only the
-// KV namespace handle, which is the same for all requests.
-let notes: KVNamespace | null = null;
+const NOTE_KEY_PREFIX = "note:";
+const LIST_PAGE_CAP = 1000;
+
+const notes: KVNamespace = env.NOTES;
 
 const handler = createMcpHandler(
   async () => {
-    if (!notes) {
-      throw new Error("NOTES KV namespace is not bound to this Worker");
-    }
-
     const server = new McpServer({
       name: "stockroom-notes",
       version: "1.0.0",
@@ -55,33 +55,62 @@ const handler = createMcpHandler(
         annotations: { readOnlyHint: true },
       },
       async ({ limit }) => {
-        const list = await notes!.list({ limit });
+        const allKeys: Array<{ name: string }> = [];
+        let cursor: string | null = null;
+        let pages = 0;
+
+        do {
+        const result = (await notes.list({
+          prefix: NOTE_KEY_PREFIX,
+          cursor,
+          limit: 1000,
+        })) as {
+          keys: Array<{ name: string }>;
+          cursor: string | null;
+          list_complete: boolean;
+        };
+          allKeys.push(...result.keys);
+          cursor = result.cursor;
+          pages += 1;
+        } while (cursor !== null && pages < LIST_PAGE_CAP / 1000);
+
         const notesList = await Promise.all(
-          list.keys.map(async (key) => {
+          allKeys.map(async (key) => {
+            const meta = (await notes.getWithMetadata<NoteMetadata>(
+              key.name,
+              "json"
+            )) as { value: NoteMetadata | null; metadata: NoteMetadata } | null;
             const id = key.name.replace(NOTE_KEY_PREFIX, "");
-            const raw = await notes!.get(key.name, "json");
-            const note = (raw as Note | null) ?? {
+            const m = meta?.metadata ?? {
               title: "",
-              body: "",
               createdAt: "",
+              preview: "",
             };
             return {
               id,
-              title: note.title,
-              preview: note.body.slice(0, 80),
-              createdAt: note.createdAt,
+              title: m.title,
+              preview: m.preview,
+              createdAt: m.createdAt,
             };
           })
         );
-        notesList.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+        notesList.sort((a, b) => {
+          if (b.createdAt !== a.createdAt) {
+            return b.createdAt.localeCompare(a.createdAt);
+          }
+          return b.id.localeCompare(a.id);
+        });
+
+        const limited = notesList.slice(0, limit);
         return {
           content: [
             {
               type: "text",
-              text: `Found ${notesList.length} note(s). Use get_note with a note ID to read the full body.`,
+              text: `Found ${limited.length} note(s). Use get_note with a note ID to read the full body.`,
             },
           ],
-          structuredContent: { notes: notesList },
+          structuredContent: { notes: limited },
         };
       }
     );
@@ -104,7 +133,7 @@ const handler = createMcpHandler(
         annotations: { readOnlyHint: true },
       },
       async ({ id }) => {
-        const raw = await notes!.get(`${NOTE_KEY_PREFIX}${id}`, "json");
+        const raw = await notes.get(`${NOTE_KEY_PREFIX}${id}`, "json");
         if (!raw) {
           return {
             content: [
@@ -159,9 +188,11 @@ const handler = createMcpHandler(
       async ({ title, body }) => {
         const id = crypto.randomUUID();
         const createdAt = new Date().toISOString();
-        await notes!.put(
+        const preview = body.slice(0, 80);
+        await notes.put(
           `${NOTE_KEY_PREFIX}${id}`,
-          JSON.stringify({ title, body, createdAt })
+          JSON.stringify({ title, body, createdAt }),
+          { metadata: { title, createdAt, preview } }
         );
         return {
           content: [
@@ -193,7 +224,7 @@ const handler = createMcpHandler(
         },
       },
       async ({ id }) => {
-        const raw = await notes!.get(`${NOTE_KEY_PREFIX}${id}`);
+        const raw = await notes.get(`${NOTE_KEY_PREFIX}${id}`);
         if (!raw) {
           return {
             content: [
@@ -205,7 +236,7 @@ const handler = createMcpHandler(
             isError: true,
           };
         }
-        await notes!.delete(`${NOTE_KEY_PREFIX}${id}`);
+        await notes.delete(`${NOTE_KEY_PREFIX}${id}`);
         return {
           content: [
             {
@@ -231,12 +262,9 @@ const handler = createMcpHandler(
 export default {
   async fetch(
     request: Request,
-    env: unknown,
+    _env: unknown,
     ctx: ExecutionContext
   ): Promise<Response> {
-    if (env && typeof env === "object" && "NOTES" in env) {
-      notes = (env as { NOTES: KVNamespace }).NOTES;
-    }
-    return handler(request, env, ctx);
+    return handler(request, _env, ctx);
   },
 };

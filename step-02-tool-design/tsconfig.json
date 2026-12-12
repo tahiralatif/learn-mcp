@@ -11,11 +11,12 @@
     ],
     "skipLibCheck": true
   },
-  "include": [
+    "include": [
     "src/**/*.ts",
     "cloudflare.config.ts",
     "vite.config.ts",
     "vitest.config.ts",
-    ".cloudflare/types"
+    ".cloudflare/types",
+    "node_modules/@cloudflare/vitest-plugin/types/cloudflare-test.d.ts"
   ]
 }
