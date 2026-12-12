@@ -4,21 +4,23 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "cf dev",
     "test": "vitest run",
-    "deploy": "wrangler deploy",
-    "typecheck": "wrangler types && tsc"
+    "deploy": "cf deploy",
+    "typecheck": "cf workers types && tsc"
   },
   "dependencies": {
-    "agents": "0.35.1",
     "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.35.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "2.0.3",
     "@cloudflare/vitest-plugin": "1.11.1",
     "@types/node": "26.6.11",
+    "cf": "^1.1.0",
     "typescript": "7.0.2",
-    "vitest": "5.1.2",
-    "wrangler": "4.172.1"
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
   }
 }
