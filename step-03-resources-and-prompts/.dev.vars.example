@@ -1,0 +1,5 @@
+# Example local development variables. Copy to .dev.vars and fill in real values.
+# Never commit .dev.vars. This file is safe to commit as a placeholder template.
+
+# Example:
+# STOCKROOM_API_URL=https://api.example.com
