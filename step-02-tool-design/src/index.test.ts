@@ -67,6 +67,26 @@ describe("list_notes tool", () => {
     expect(result.result.structuredContent.notes).toEqual([]);
   });
 
+  it("text content includes each note's id and title", async () => {
+    const title = uniqueTitle("TextContentTest");
+    const created = (await mcpJson("tools/call", {
+      name: "create_note",
+      arguments: { title, body: "Some body text for preview" },
+    })) as { result: { structuredContent: { id: string } } };
+
+    const id = created.result.structuredContent.id;
+
+    const listed = (await mcpJson("tools/call", {
+      name: "list_notes",
+      arguments: {},
+    })) as { result: { content: Array<{ text: string }> } };
+
+    const text = listed.result.content[0].text;
+    expect(text).toContain(id);
+    expect(text).toContain(title);
+    expect(text).toContain("Use get_note with an ID");
+  });
+
   it("returns notes limited to the requested limit", async () => {
     const title = uniqueTitle("LimitTest");
     await mcpJson("tools/call", {
@@ -144,12 +164,18 @@ describe("get_note tool", () => {
       name: "get_note",
       arguments: { id },
     })) as {
-      result: { structuredContent: { title: string; body: string; id: string } };
+      result: {
+        structuredContent: { title: string; body: string; id: string };
+        content: Array<{ text: string }>;
+      };
     };
 
     expect(fetched.result.structuredContent.id).toBe(id);
     expect(fetched.result.structuredContent.title).toBe(title);
     expect(fetched.result.structuredContent.body).toBe("Test body content");
+    expect(fetched.result.content[0].text).toContain(id);
+    expect(fetched.result.content[0].text).toContain(title);
+    expect(fetched.result.content[0].text).toContain("Test body content");
   });
 
   it("returns an isError for a missing note id", async () => {

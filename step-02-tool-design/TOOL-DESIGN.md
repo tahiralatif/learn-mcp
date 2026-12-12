@@ -103,3 +103,13 @@ server.registerTool(
 - [ ] Errors return `isError: true` with text only (no `structuredContent` on errors)
 - [ ] Errors include a recovery hint ("Use list_notes to find valid IDs")
 - [ ] Tool is registered in the handler factory (fresh server per request)
+
+---
+
+## Found in live testing
+
+**Problem:** ChatGPT could not use `list_notes` effectively because note IDs existed only in `structuredContent`, not in the text content. Models read the text summary, saw "Found N note(s)..." without any IDs, then guessed an ID and failed.
+
+**Fix:** The `list_notes` text content now lists each note on its own line with the full ID, date (YYYY-MM-DD), title, and preview — everything the model needs to make its next `get_note` call without guessing. The same applies to `get_note` (text includes ID, title, and full body), `create_note` (text includes ID and title), and `delete_note` (text includes ID).
+
+**Rule:** Anything the model needs to reference in a follow-up call must appear in the text content, not only in `structuredContent`. Text is what models read; `structuredContent` is for code.

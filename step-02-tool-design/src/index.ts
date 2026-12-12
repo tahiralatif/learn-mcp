@@ -103,11 +103,19 @@ const handler = createMcpHandler(
         });
 
         const limited = notesList.slice(0, limit);
+        const lines = limited.map((n) => {
+          const date = n.createdAt.slice(0, 10);
+          return `- ID: ${n.id} | ${date} | ${n.title} | ${n.preview}`;
+        });
+        const textBody =
+          limited.length > 0
+            ? `Notes (newest first):\n${lines.join("\n")}\nUse get_note with an ID from above to read a note's full body.`
+            : "No notes found. Use create_note to add one.";
         return {
           content: [
             {
               type: "text",
-              text: `Found ${limited.length} note(s). Use get_note with a note ID to read the full body.`,
+              text: textBody,
             },
           ],
           structuredContent: { notes: limited },
@@ -150,7 +158,7 @@ const handler = createMcpHandler(
           content: [
             {
               type: "text",
-              text: `Note "${note.title}": ${note.body}`,
+              text: `ID: ${id} | "${note.title}": ${note.body}`,
             },
           ],
           structuredContent: {
