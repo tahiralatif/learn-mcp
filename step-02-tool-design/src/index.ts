@@ -32,7 +32,7 @@ const handler = createMcpHandler(
       {
         title: "List Notes",
         description:
-          "List saved account notes, newest first. Returns each note's ID, title, and a short preview. Use this when the user wants to see their notes or find a note ID. Use get_note to read a note's full body. Do NOT use this to create or delete notes.",
+          "Stockroom Notes: List saved account notes, newest first. Returns each note's ID, title, and a short preview. Use this when the user wants to see their notes or find a note ID. Use get_note to read a note's full body. Do NOT use this to create or delete notes.",
         inputSchema: z.object({
           limit: z
             .number()
@@ -128,7 +128,7 @@ const handler = createMcpHandler(
       {
         title: "Get Note",
         description:
-          "Read a single note by its ID. Returns the note's title and full body. Use list_notes first to find note IDs. Returns an error if no note matches — use list_notes to find valid IDs. Do NOT use this to list all notes.",
+          "Stockroom Notes: Read a single note by its ID. Returns the note's title and full body. Use list_notes first to find note IDs. Returns an error if no note matches — use list_notes to find valid IDs. Do NOT use this to list all notes.",
         inputSchema: z.object({
           id: z.string().min(1).describe("The ID of the note to read (from list_notes)."),
         }),
@@ -176,7 +176,7 @@ const handler = createMcpHandler(
       {
         title: "Create Note",
         description:
-          "Save a new account note. Requires both a title and body. Returns the new note's ID — use it with get_note or delete_note later. Do NOT use this to read or list existing notes.",
+          "Save a new account note to Stockroom Notes (the team's sales notes for customers and accounts). Use this whenever the user asks to save, add, record or jot down a note about a customer, account, call or follow-up, even if they just say 'save a note'. Returns the new note's ID. Do NOT use this to read or list existing notes.",
         inputSchema: z.object({
           title: z.string().min(1).max(200).describe("Note title (1-200 characters)."),
           body: z.string().min(1).max(10000).describe("Note body text (1-10000 characters)."),
@@ -219,7 +219,7 @@ const handler = createMcpHandler(
       {
         title: "Delete Note",
         description:
-          "Permanently delete a note by its ID. Cannot be undone. Use list_notes to find the ID first. Returns an error if no note matches — nothing is deleted in that case.",
+          "Stockroom Notes: Permanently delete a note by its ID. Cannot be undone. Use list_notes to find the ID first. Returns an error if no note matches — nothing is deleted in that case.",
         inputSchema: z.object({
           id: z.string().min(1).describe("The ID of the note to delete (from list_notes)."),
         }),

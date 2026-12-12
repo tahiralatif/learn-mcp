@@ -113,3 +113,9 @@ server.registerTool(
 **Fix:** The `list_notes` text content now lists each note on its own line with the full ID, date (YYYY-MM-DD), title, and preview — everything the model needs to make its next `get_note` call without guessing. The same applies to `get_note` (text includes ID, title, and full body), `create_note` (text includes ID and title), and `delete_note` (text includes ID).
 
 **Rule:** Anything the model needs to reference in a follow-up call must appear in the text content, not only in `structuredContent`. Text is what models read; `structuredContent` is for code.
+
+**Miss:** ChatGPT saved "Save a note: Karachi Foods wants a price list on Friday." to its built-in memory instead of calling `create_note`.
+
+**Fix:** All four descriptions now start with "Stockroom Notes:" and state the trigger words (save, add, record, jot down, customer, account, call, follow-up) so the model reaches for the tool instead of its own memory.
+
+**Rule:** Tool descriptions must name the product and list the user's trigger words; otherwise the model defaults to its own memory or tools.
