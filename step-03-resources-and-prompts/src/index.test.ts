@@ -333,17 +333,21 @@ describe("resources/list", () => {
 
   it("returns notes as resources after creating them", async () => {
     const title = uniqueTitle("ResourceTest");
-    await mcpJson("tools/call", {
+    const created = (await mcpJson("tools/call", {
       name: "create_note",
       arguments: { title, body: "resource test body" },
-    });
+    })) as { result: { structuredContent: { id: string } } };
 
     const result = (await mcpJson("resources/list")) as {
-      result: { resources: Array<{ uri: string; name?: string }> };
+      result: { resources: Array<{ uri: string; name: string }> };
     };
 
-    const uris = result.result.resources.map((r) => r.uri);
-    expect(uris.some((u) => u.startsWith("note://"))).toBe(true);
+    const resources = result.result.resources;
+    expect(resources.length).toBeGreaterThan(0);
+    // Each listed resource must have its own title (note title or id as fallback)
+    const noteResource = resources.find((r) => r.uri === `note://${created.result.structuredContent.id}`);
+    expect(noteResource).toBeDefined();
+    expect(noteResource!.name).toBe(title);
   });
 });
 
